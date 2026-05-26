@@ -1400,8 +1400,8 @@ class _HalfLinearDepthGreaterThan(Bloq):
         return counts
 
 
-@frozen
-class _HalfComparisonBase(Bloq):
+
+class _HalfComparisonBase(Bloq, metaclass=abc.ABCMeta):
     """Parent class for the 4 comparison operations (>, >=, <, <=).
 
     The four comparison operations can be implemented by implementing only one of them
@@ -1429,11 +1429,17 @@ class _HalfComparisonBase(Bloq):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    dtype: Union[QInt, QUInt, QMontgomeryUInt]
-    _op_symbol: str = attrs.field(
-        default='>', validator=lambda _, __, s: s in ('>', '<', '>=', '<='), repr=False
-    )
-    uncompute: bool = False
+    @property
+    @abc.abstractmethod
+    def dtype(self) -> Union[QInt, QUInt, QMontgomeryUInt]: ...
+    
+    @property
+    @abc.abstractmethod
+    def _op_symbol(self) -> str: ...
+    
+    @property
+    @abc.abstractmethod
+    def uncompute(self) -> bool: ...
 
     @cached_property
     def signature(self) -> Signature:
@@ -1448,7 +1454,8 @@ class _HalfComparisonBase(Bloq):
         )
 
     def adjoint(self) -> '_HalfComparisonBase':
-        return attrs.evolve(self, uncompute=self.uncompute ^ True)
+        # self is always a concrete @frozen leaf at runtime; mypy can't infer this from the base class.
+        return attrs.evolve(self, uncompute=self.uncompute ^ True)  # type: ignore[misc]
 
     @cached_property
     @abc.abstractmethod
@@ -1548,7 +1555,7 @@ class _HalfComparisonBase(Bloq):
         return counts
 
 
-@frozen
+
 class _LinearDepthHalfComparisonBase(_HalfComparisonBase):
     """A wrapper around _HalfComparisonBase that sets ._half_greater_than_bloq property to a construction with linear depth."""
 
@@ -1581,7 +1588,13 @@ class LinearDepthHalfGreaterThan(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='>', repr=False, init=False)
+    dtype: Union[QInt, QUInt, QMontgomeryUInt]
+    uncompute: bool = False
+
+    @cached_property
+    def _op_symbol(self) -> str:
+        return '>'
+    
 
 
 @frozen
@@ -1608,7 +1621,13 @@ class LinearDepthHalfGreaterThanEqual(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='>=', repr=False, init=False)
+    dtype: Union[QInt, QUInt, QMontgomeryUInt]
+    uncompute: bool = False
+
+    @cached_property
+    def _op_symbol(self) -> str:
+        return '>='
+
 
 
 @frozen
@@ -1635,7 +1654,13 @@ class LinearDepthHalfLessThan(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='<', repr=False, init=False)
+
+    dtype: Union[QInt, QUInt, QMontgomeryUInt]
+    uncompute: bool = False
+
+    @cached_property
+    def _op_symbol(self) -> str:
+        return '<'
 
 
 @frozen
@@ -1662,7 +1687,13 @@ class LinearDepthHalfLessThanEqual(_LinearDepthHalfComparisonBase):
         [Halving the cost of quantum addition](https://arxiv.org/abs/1709.06648).
     """
 
-    _op_symbol: str = attrs.field(default='<=', repr=False, init=False)
+
+    dtype: Union[QInt, QUInt, QMontgomeryUInt]
+    uncompute: bool = False
+
+    @cached_property
+    def _op_symbol(self) -> str:
+        return '<='
 
 
 @bloq_example
